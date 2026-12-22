@@ -370,15 +370,20 @@ const frame=t=>{requestAnimationFrame(frame);const k=still?0:Math.min((t-last)/1
 };requestAnimationFrame(frame);
 
 /* ---------- 八音盒 ---------- */
-let ac,out,muted=false,nextAt=0,beat=0,queue=null;const B=.62;
+let ac,out,muted=false,nextAt=0,beat=0,cakeSong=false;const B=.62;
 const note=(m,at,v=.16,d=2.2)=>{if(!ac||ac.state!=='running')return;const f=440*2**((m-69)/12);[[1,v],[3.98,v*.16]].forEach(([r,g],i)=>{const o=ac.createOscillator(),e=ac.createGain();o.frequency.value=f*r;e.gain.setValueAtTime(0,at);e.gain.linearRampToValueAtTime(g,at+.006);e.gain.exponentialRampToValueAtTime(.0001,at+(i?.35:d));o.connect(e).connect(out);o.start(at);o.stop(at+d+.05)})};
 const TUNE=[[0,78],[2,81],[3,83],[5,81],[6,79],[7.5,78],[8,76],[9,76],[12,78],[14,81],[15,86],[17,83],[18,81],[19,79],[20,76],[21,74]];
 const CH=[[50,57,62],[47,54,62],[43,50,59],[45,52,61],[50,57,66],[47,54,62],[45,52,55],[50,57,62]];
 const HB=[[0,69],[.75,69],[1,71],[2,69],[3,74],[4,73],[6,69],[6.75,69],[7,71],[8,69],[9,76],[10,74],[12,69],[12.75,69],[13,81],[14,78],[15,74],[16,73],[17,71],[18,79],[18.75,79],[19,78],[20,74],[21,76],[22,74]];
+const D3=[50,57,66],A3=[45,57,64],G3=[43,59,62],HBC=[D3,A3,A3,D3,D3,G3,A3,D3];
 const chime=()=>{if(ac)[74,78,81,86].forEach((m,i)=>note(m,ac.currentTime+i*.09,.13,1.6))};
 const sched=()=>{if(!ac||ac.state!=='running')return;if(nextAt<ac.currentTime)nextAt=ac.currentTime+.08;
   while(nextAt<ac.currentTime+.4){
-    if(queue){queue.forEach(([b,m])=>{note(m,nextAt+b*B,.17);if(b%1===0)note(m-12,nextAt+b*B,.05)});queue=null;nextAt+=26*B;beat=0;continue}
+    const cake=document.body.dataset.scene==='cake';if(cake!==cakeSong){cakeSong=cake;beat=0}
+    if(cake){ // 蛋糕环节：生日歌一直循环，24 拍一遍，第 0 拍是弱起
+      const b=beat%24,q=(b+23)%24,c=HBC[Math.floor(q/3)];HB.filter(n=>Math.floor(n[0])===b).forEach(n=>note(n[1],nextAt+(n[0]%1)*B,.17));
+      if(q%3===0)note(c[0],nextAt,.09,2.4);else{note(c[1],nextAt,.045,1.2);note(c[2],nextAt,.045,1.2)}
+      beat++;nextAt+=B;continue}
     const bar=Math.floor(beat/3),c=CH[bar%8];note(c[beat%3]+(beat%3?12:0),nextAt,.07,2.6);
     if(beat%72<48)TUNE.filter(n=>Math.floor(n[0])===beat%24).forEach(n=>note(n[1],nextAt+(n[0]%1)*B,.13));
     beat++;nextAt+=B}};
@@ -485,7 +490,7 @@ const blow=()=>{if(gone>=4||timer)return;cb.classList.add('blow');timer=setInter
 const stop=()=>{clearInterval(timer);timer=0;cb.classList.remove('blow')};
 cb.onpointerdown=e=>{cb.setPointerCapture(e.pointerId);blow()};cb.onpointerup=cb.onpointercancel=stop;cb.oncontextmenu=e=>e.preventDefault();
 cb.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();blow()}};cb.onkeyup=stop;cb.onblur=stop;
-$('#tocake').onclick=()=>{gone=0;flames.forEach(f=>f.classList.remove('out'));$('#caketitle').textContent='Make a wish';$('#caketip').textContent='Then press and hold the cake to blow out the candles.';$('#toletter').style.visibility='hidden';go('cake');queue=HB};
+$('#tocake').onclick=()=>{gone=0;flames.forEach(f=>f.classList.remove('out'));$('#caketitle').textContent='Make a wish';$('#caketip').textContent='Then press and hold the cake to blow out the candles.';$('#toletter').style.visibility='hidden';go('cake')};
 
 /* ---------- 信 ---------- */
 $('#toletter').onclick=()=>{sparks=[];document.querySelectorAll('.flash').forEach(e=>e.remove());$('#words').innerHTML='<h1>Dear Baby,</h1>'+LETTER.map((p,i)=>`<p class="${p[0]==='*'?'big':''}" style="animation-delay:${.6+i*1.5}s">${p.replace('*','')}</p>${p[0]==='*'?`<div class="lamp" style="animation-delay:${1.6+i*1.5}s">${clip('streetlamp','The two of us dancing under a streetlamp, ending in a hug')}</div>`:''}`).join('');play($('#words'));$('#psr').textContent=$('#wishr').textContent='';$('#lw').hidden=!wallet.length;$('#lwal').innerHTML=chips();go('letter');$('#letter').scrollTop=0};
